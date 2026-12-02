@@ -33,6 +33,7 @@ public class CompanyProfile {
     public CompanyProfile ofSummary() {
         return CompanyProfile.builder()
                 .tradeName(this.tradeName)
+                .legalName(this.legalName)
                 .streetAddress(this.streetAddress)
                 .postalCode(this.postalCode)
                 .city(this.city)
