@@ -3,6 +3,7 @@ package es.upm.api.configurations;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -10,6 +11,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
+import static es.upm.api.infrastructure.resources.CompanyProfileResource.COMPANY_PROFILE;
+import static es.upm.api.infrastructure.resources.CompanyProfileResource.LOGO;
 import static es.upm.api.infrastructure.resources.SystemResource.SYSTEM;
 import static es.upm.api.infrastructure.resources.SystemResource.VERSION_BADGE;
 import static org.springframework.security.config.http.SessionCreationPolicy.STATELESS;
@@ -43,6 +46,7 @@ public class ResourceServerConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers(HttpMethod.GET, COMPANY_PROFILE + LOGO).permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(
