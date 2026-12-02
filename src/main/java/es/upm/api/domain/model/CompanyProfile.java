@@ -26,6 +26,7 @@ public class CompanyProfile {
     private String countryCode;
     private String phone;
     private String contactEmail;
+    private String privacyEmail;
     private String website;
     private BankAccount bankAccount;
 
@@ -39,6 +40,7 @@ public class CompanyProfile {
                 .countryCode(this.countryCode)
                 .phone(this.phone)
                 .contactEmail(this.contactEmail)
+                .privacyEmail(this.privacyEmail)
                 .website(this.website)
                 .build();
     }
