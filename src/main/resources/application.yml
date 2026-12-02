@@ -50,7 +50,8 @@ app:
     phone: "+34 644 993 593"
     contact-email: nuria@ocanabogados.es
     privacy-email: derecho@ocanabogados.es
-    website: https://www.ocanabogados.es
+    website: https://ocanabogados.es/
+    privacy-policy-url: https://ocanabogados.es/politicas-de-privacidad/
     bank-account:
       iban: "${IBAN:ES0000000000000000000000}"
       bank-name: ING

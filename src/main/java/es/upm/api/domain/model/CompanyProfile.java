@@ -28,12 +28,14 @@ public class CompanyProfile {
     private String contactEmail;
     private String privacyEmail;
     private String website;
+    private String privacyPolicyUrl;
     private BankAccount bankAccount;
 
     public CompanyProfile ofSummary() {
         return CompanyProfile.builder()
                 .tradeName(this.tradeName)
                 .legalName(this.legalName)
+                .taxId(this.taxId)
                 .streetAddress(this.streetAddress)
                 .postalCode(this.postalCode)
                 .city(this.city)
@@ -43,6 +45,7 @@ public class CompanyProfile {
                 .contactEmail(this.contactEmail)
                 .privacyEmail(this.privacyEmail)
                 .website(this.website)
+                .privacyPolicyUrl(this.privacyPolicyUrl)
                 .build();
     }
 
