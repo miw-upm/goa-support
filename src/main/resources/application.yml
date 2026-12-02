@@ -49,6 +49,7 @@ app:
     country-code: ES
     phone: "+34 644 993 593"
     contact-email: nuria@ocanabogados.es
+    privacy-email: derecho@ocanabogados.es
     website: https://www.ocanabogados.es
     bank-account:
       iban: "${IBAN:ES0000000000000000000000}"
