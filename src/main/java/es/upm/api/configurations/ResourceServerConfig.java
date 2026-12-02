@@ -46,7 +46,7 @@ public class ResourceServerConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers(HttpMethod.GET, COMPANY_PROFILE + LOGO).permitAll()
+                        .requestMatchers(HttpMethod.GET, COMPANY_PROFILE, COMPANY_PROFILE + LOGO).permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(
