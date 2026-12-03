@@ -1,0 +1,22 @@
+app:
+  company:
+    trade-name: ETSISI – UPM
+    legal-name: Universidad Politécnica de Madrid
+    tax-id: "Q2818015F"
+    bar-registration: ""
+    street-address: "Calle Alan Turing, s/n"
+    postal-code: "28031"
+    city: Madrid
+    province: Madrid
+    country-code: ES
+    phone: "+34 910 673 524"
+    contact-email: j.bernal@upm.es
+    administration-name: Administración de pruebas
+    administration-email: j.bernal@upm.es
+    privacy-email: j.bernal@upm.es
+    website: https://www.etsisi.upm.es/
+    privacy-policy-url: https://sede.upm.es/proteccion-datos
+    bank-account:
+      iban: "${IBAN:ES0000000000000000000000}"
+      bank-name: Banco de pruebas
+      account-holder: Titular de pruebas
