@@ -18,8 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class CompanyProfileResource {
     public static final String COMPANY_PROFILE = "/company-profile";
     public static final String LOGO = "/logo";
+    public static final String STAMP = "/stamp";
     public static final String FULL = "/full";
     private static final String LOGO_PATH = COMPANY_PROFILE + LOGO + ".png";
+    private static final String STAMP_PATH = COMPANY_PROFILE + STAMP + ".png";
 
     private final CompanyProfileService companyProfileService;
 
@@ -39,5 +41,11 @@ public class CompanyProfileResource {
     @GetMapping(value = LOGO, produces = MediaType.IMAGE_PNG_VALUE)
     public Resource logo() {
         return new ClassPathResource(LOGO_PATH);
+    }
+
+    @PreAuthorize(Security.URL_TOKEN)
+    @GetMapping(value = STAMP, produces = MediaType.IMAGE_PNG_VALUE)
+    public Resource stamp() {
+        return new ClassPathResource(STAMP_PATH);
     }
 }
