@@ -19,6 +19,7 @@ public class CompanyProfile {
     private String tradeName;
     private String legalName;
     private String taxId;
+    private String barRegistration;
     private String streetAddress;
     private String postalCode;
     private String city;
@@ -26,6 +27,8 @@ public class CompanyProfile {
     private String countryCode;
     private String phone;
     private String contactEmail;
+    private String administrationName;
+    private String administrationEmail;
     private String privacyEmail;
     private String website;
     private String privacyPolicyUrl;
@@ -36,6 +39,7 @@ public class CompanyProfile {
                 .tradeName(this.tradeName)
                 .legalName(this.legalName)
                 .taxId(this.taxId)
+                .barRegistration(this.barRegistration)
                 .streetAddress(this.streetAddress)
                 .postalCode(this.postalCode)
                 .city(this.city)
