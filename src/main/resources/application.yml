@@ -38,27 +38,6 @@ spring:
             required: true
 
 app:
-  company:
-    trade-name: Ocaña Abogados
-    legal-name: Nuria Ocaña Pérez
-    tax-id: "46882956D"
-    bar-registration: "135.280 del ICAM"
-    street-address: "Calle de Alfonso XII, 62-2ª"
-    postal-code: "28014"
-    city: Madrid
-    province: Madrid
-    country-code: ES
-    phone: "+34 644 993 593"
-    contact-email: nuria@ocanabogados.es
-    administration-name: Administración
-    administration-email: administracion@ocanabogados.es
-    privacy-email: derecho@ocanabogados.es
-    website: https://ocanabogados.es/
-    privacy-policy-url: https://ocanabogados.es/politicas-de-privacidad/
-    bank-account:
-      iban: "${IBAN:ES0000000000000000000000}"
-      bank-name: ING
-      account-holder: Nuria Ocaña Pérez
   hosting: localhost
   oauth2:
     token-uri: ${BASE_URL:http://localhost:8080}/api/goa-user/oauth2/token
