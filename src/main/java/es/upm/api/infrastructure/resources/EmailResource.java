@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@PreAuthorize(Security.ADMIN_MANAGER_OPERATOR_URL_TOKEN)
+@PreAuthorize(Security.ADMIN_MANAGER_LAWYER_OPERATOR_URL_TOKEN)
 @RequestMapping(EmailResource.EMAILS)
 @RequiredArgsConstructor
 public class EmailResource {
