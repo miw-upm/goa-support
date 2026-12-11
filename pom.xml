@@ -58,6 +58,7 @@
         <springdoc-openapi-starter-webmvc-ui.version>3.2.1</springdoc-openapi-starter-webmvc-ui.version>
         <!-- Spring cloud -->
         <spring-cloud.version>2026.0.0</spring-cloud.version>
+        <aws-sdk.version>2.60.4</aws-sdk.version>
         <!-- GOA commons -->
         <goa-commands.version>1.14.0</goa-commands.version>
     </properties>
@@ -129,6 +130,11 @@
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>${aws-sdk.version}</version>
         </dependency>
         <!-- Mail -->
         <dependency>
