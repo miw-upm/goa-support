@@ -75,6 +75,9 @@ jobs:
               -e API_CLIENT_ID="${{ secrets.API_CLIENT_ID }}" \
               -e API_CLIENT_SECRET="${{ secrets.API_CLIENT_SECRET }}" \
               -e IBAN="${{ secrets.IBAN_STAGING }}" \
+              -e AWS_S3_BUCKET=goa-documents-staging \
+              -e AWS_S3_ACCESS_KEY_ID="${{ secrets.AWS_S3_ACCESS_KEY_ID_STAGING }}" \
+              -e AWS_S3_SECRET_ACCESS_KEY="${{ secrets.AWS_S3_SECRET_ACCESS_KEY_STAGING }}" \
               ghcr.io/${{ env.REPOSITORY }}:latest
 
             echo "⏳ Esperando a que se levante"       
