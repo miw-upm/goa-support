@@ -5,6 +5,7 @@ import es.upm.miw.exception.BadGatewayException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.MailException;
@@ -15,13 +16,13 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.Objects;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class EmailService {
 
-    private final Optional<JavaMailSender> mailSender;
+    private final @Nullable JavaMailSender mailSender;
+
     @Value("${app.mail.from}")
     private String from;
 
@@ -29,13 +30,10 @@ public class EmailService {
         sendHtml(email, null);
     }
 
-    public void sendHtml(Email email, MultipartFile attachment) {
-        mailSender.ifPresent(sender -> sendHtml(sender, email, attachment));
-    }
-
-    private void sendHtml(JavaMailSender sender, Email email, MultipartFile attachment) {
+    public void sendHtml(Email email, @Nullable MultipartFile attachment) {
+        if (mailSender == null) return;
         try {
-            MimeMessage message = sender.createMimeMessage();
+            MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(from);
             helper.setTo(email.getTo());
@@ -49,7 +47,7 @@ public class EmailService {
                         "application/pdf"
                 );
             }
-            sender.send(message);
+            mailSender.send(message);
         } catch (MessagingException | IOException | MailException e) {
             throw new BadGatewayException("Error enviando email HTML.", e);
         }

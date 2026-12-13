@@ -4,7 +4,9 @@ import es.upm.api.domain.model.CompanyProfile;
 import es.upm.miw.exception.BadGatewayException;
 import es.upm.miw.exception.NotFoundException;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.test.util.ReflectionTestUtils;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
@@ -13,7 +15,6 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,15 +23,21 @@ import static org.mockito.Mockito.when;
 
 class CompanyProfileServiceTest {
     private final S3Client s3 = mock(S3Client.class);
-    private final CompanyProfileService service = new CompanyProfileService(new CompanyProfile(), Optional.of(s3), "test-bucket");
+    private final CompanyProfileService service = new CompanyProfileService(new CompanyProfile(), s3);
+
+    CompanyProfileServiceTest() {
+        ReflectionTestUtils.setField(service, "bucket", "test-bucket");
+    }
 
     @Test
     void usesLocalImagesWithoutS3() {
-        var local = new CompanyProfileService(new CompanyProfile(), Optional.empty(), "");
-        assertThat(local.logo()).isEqualTo(new ClassPathResource("company-profile/logo.png"));
-        assertThat(local.stamp()).isEqualTo(new ClassPathResource("company-profile/stamp.png"));
-        assertThat(local.logo().isReadable()).isTrue();
-        assertThat(local.stamp().isReadable()).isTrue();
+        try (var context = new AnnotationConfigApplicationContext(CompanyProfile.class, CompanyProfileService.class)) {
+            var local = context.getBean(CompanyProfileService.class);
+            assertThat(local.logo()).isEqualTo(new ClassPathResource("company-profile/logo.png"));
+            assertThat(local.stamp()).isEqualTo(new ClassPathResource("company-profile/stamp.png"));
+            assertThat(local.logo().isReadable()).isTrue();
+            assertThat(local.stamp().isReadable()).isTrue();
+        }
     }
 
     @Test

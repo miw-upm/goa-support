@@ -3,6 +3,8 @@ package es.upm.api.domain.services;
 import es.upm.api.domain.model.CompanyProfile;
 import es.upm.miw.exception.BadGatewayException;
 import es.upm.miw.exception.NotFoundException;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.InputStreamResource;
@@ -13,39 +15,37 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
-import java.util.Optional;
-
 @Service
+@RequiredArgsConstructor
 public class CompanyProfileService {
-    private final CompanyProfile profile;
-    private final Optional<S3Client> s3;
-    private final String bucket;
+    private static final String IMAGE_PATH = "company-profile/";
 
-    public CompanyProfileService(CompanyProfile profile, Optional<S3Client> s3, @Value("${app.s3.bucket:}") String bucket) {
-        this.profile = profile;
-        this.s3 = s3;
-        this.bucket = bucket;
-    }
+    private final CompanyProfile profile;
+    private final @Nullable S3Client s3;
+
+    @Value("${app.s3.bucket:}")
+    private String bucket;
 
     public CompanyProfile read() {
         return this.profile;
     }
 
     public Resource logo() {
-        return image("company-profile/logo.png");
+        return image("logo.png");
     }
 
     public Resource stamp() {
-        return image("company-profile/stamp.png");
+        return image("stamp.png");
     }
 
-    private Resource image(String key) {
-        if (s3.isEmpty()) {
+    private Resource image(String filename) {
+        String key = IMAGE_PATH + filename;
+        if (s3 == null) {
             return new ClassPathResource(key);
         }
         try {
             GetObjectRequest request = GetObjectRequest.builder().bucket(bucket).key(key).build();
-            return new InputStreamResource(s3.get().getObject(request));
+            return new InputStreamResource(s3.getObject(request));
         } catch (SdkException e) {
             if (e instanceof S3Exception error && error.statusCode() == 404) {
                 throw new NotFoundException("Imagen de empresa no encontrada.");
