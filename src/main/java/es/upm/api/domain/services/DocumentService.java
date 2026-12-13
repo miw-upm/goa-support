@@ -4,6 +4,8 @@ import es.upm.miw.exception.BadGatewayException;
 import es.upm.miw.exception.BadRequestException;
 import es.upm.miw.exception.ConflictException;
 import es.upm.miw.exception.NotFoundException;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
@@ -23,18 +25,16 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 @Service
+@RequiredArgsConstructor
 public class DocumentService {
     private static final String SEGMENT = "(?!\\.{1,2}/)[^/\\\\\\p{Cntrl}]+";
     private static final Pattern FILE_REFERENCE = Pattern.compile("(?:" + SEGMENT + "/)*" + SEGMENT + "\\.pdf", Pattern.CASE_INSENSITIVE);
     private static final byte[] PDF_HEADER = "%PDF-".getBytes(StandardCharsets.US_ASCII);
 
-    private final Optional<S3Client> s3;
-    private final String bucket;
+    private final @Nullable S3Client s3;
 
-    public DocumentService(Optional<S3Client> s3, @Value("${app.s3.bucket:}") String bucket) {
-        this.s3 = s3;
-        this.bucket = bucket;
-    }
+    @Value("${app.s3.bucket:}")
+    private String bucket;
 
     public String upload(String fileReference, MultipartFile file) {
         validateReference(fileReference);
@@ -43,10 +43,12 @@ public class DocumentService {
             if (!Arrays.equals(stream.readNBytes(PDF_HEADER.length), PDF_HEADER)) {
                 throw new BadRequestException("Seleccione un fichero PDF.");
             }
-            stream.reset();
-            s3.ifPresent(client -> client.putObject(request -> request.bucket(bucket).key(fileReference)
-                            .contentType(MediaType.APPLICATION_PDF_VALUE).ifNoneMatch("*"),
-                    RequestBody.fromInputStream(stream, file.getSize())));
+            if (s3 != null) {
+                stream.reset();
+                s3.putObject(request -> request.bucket(bucket).key(fileReference)
+                                .contentType(MediaType.APPLICATION_PDF_VALUE).ifNoneMatch("*"),
+                        RequestBody.fromInputStream(stream, file.getSize()));
+            }
             return fileReference;
         } catch (S3Exception e) {
             if (e.statusCode() == 412) throw new ConflictException("El documento ya existe.");
@@ -58,8 +60,9 @@ public class DocumentService {
 
     public Optional<Resource> read(String fileReference) {
         validateReference(fileReference);
+        if (s3 == null) return Optional.empty();
         try {
-            return s3.map(client -> new InputStreamResource(client.getObject(request -> request.bucket(bucket).key(fileReference))));
+            return Optional.of(new InputStreamResource(s3.getObject(request -> request.bucket(bucket).key(fileReference))));
         } catch (S3Exception e) {
             if (e.statusCode() == 404) throw new NotFoundException("Documento no encontrado.");
             throw new BadGatewayException("No se pudo leer el PDF.", e);
@@ -70,8 +73,9 @@ public class DocumentService {
 
     public void delete(String fileReference) {
         validateReference(fileReference);
+        if (s3 == null) return;
         try {
-            s3.ifPresent(client -> client.deleteObject(request -> request.bucket(bucket).key(fileReference)));
+            s3.deleteObject(request -> request.bucket(bucket).key(fileReference));
         } catch (SdkException e) {
             throw new BadGatewayException("No se pudo borrar el PDF.", e);
         }
