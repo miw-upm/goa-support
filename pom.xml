@@ -58,7 +58,9 @@
         <springdoc-openapi-starter-webmvc-ui.version>3.2.1</springdoc-openapi-starter-webmvc-ui.version>
         <!-- Spring cloud -->
         <spring-cloud.version>2026.0.0</spring-cloud.version>
+        <!-- AWS -->
         <aws-sdk.version>2.60.4</aws-sdk.version>
+        <spring-cloud-aws.version>4.3.0-M1</spring-cloud-aws.version>
         <!-- GOA commons -->
         <goa-commands.version>1.14.0</goa-commands.version>
     </properties>
@@ -141,6 +143,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
+        <!-- AWS Parameter Store -->
+        <dependency>
+            <groupId>io.awspring.cloud</groupId>
+            <artifactId>spring-cloud-aws-starter-parameter-store</artifactId>
+            <version>${spring-cloud-aws.version}</version>
+        </dependency>
 
         <!-- ================ API Test =========================== -->
         <dependency>
@@ -171,6 +179,14 @@
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
                 <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- AWS SDK -->
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws-sdk.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

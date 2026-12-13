@@ -10,7 +10,11 @@ spring:
         jwt:
           jwk-set-uri: ${BASE_URL}/api/goa-user/oauth2/jwks
   mail:
+    host: ${SMTP_HOST}
+    username: ${SMTP_USERNAME}
     password: ${MAIL_PASSWORD}
+  config:
+    import: "aws-parameterstore:/goa/${GOA_ENV}/"
 
 app:
   company:
@@ -31,14 +35,16 @@ app:
     website: https://ocanabogados.es/
     privacy-policy-url: https://ocanabogados.es/politicas-de-privacidad/
     bank-account:
-      iban: "${IBAN}"
+      iban: "${COMPANY_BANK_IBAN}"
       bank-name: ING
       account-holder: Nuria Ocaña Pérez
   hosting: AWS
   oauth2:
     token-uri: ${BASE_URL}/api/goa-user/oauth2/token
-    api-client-id: ${API_CLIENT_ID}
-    api-client-secret: ${API_CLIENT_SECRET}
+    api-client-id: ${OAUTH2_API_CLIENT_ID}
+    api-client-secret: ${OAUTH2_API_CLIENT_SECRET}
+  mail:
+    from: ${SMTP_FROM}
   s3:
     region: eu-west-1
     bucket: ${AWS_S3_BUCKET}
