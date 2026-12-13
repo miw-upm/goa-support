@@ -29,10 +29,10 @@ spring:
         jwt:
           jwk-set-uri: ${BASE_URL:http://localhost:8080}/api/goa-user/oauth2/jwks
   mail:
-    host: ${MAIL_HOST:smtp.gmail.com}
     port: 587
-    username: ${MAIL_USERNAME:noreply.miwupm@gmail.com}
-    password: ${MAIL_PASSWORD:aaaa bbbb cccc dddd}
+    host: ${SMTP_HOST:no}
+    username: ${SMTP_USERNAME:no}
+    password: ${SMTP_PASSWORD:aaaa bbbb cccc dddd}
     properties:
       mail:
         smtp:
@@ -40,6 +40,10 @@ spring:
           starttls:
             enable: true
             required: true
+  cloud:
+    aws:
+      parameterstore:
+        region: eu-west-1
 
 app:
   hosting: localhost
@@ -48,7 +52,7 @@ app:
     api-client-id: ${API_CLIENT_ID:api-client-id}
     api-client-secret: ${API_CLIENT_SECRET:api-client-secret}
   mail:
-    from: ${MAIL_FROM:noreply.miwupm@gmail.com}
+    from: ${SMTP_FROM:no}
 
 management:
   endpoints:

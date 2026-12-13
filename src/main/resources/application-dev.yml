@@ -1,3 +1,7 @@
+spring:
+  autoconfigure:
+    exclude: org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration
+
 app:
   company:
     trade-name: ETSISI – UPM
