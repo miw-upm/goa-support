@@ -4,7 +4,6 @@ import es.upm.api.domain.model.CompanyProfile;
 import es.upm.api.domain.services.CompanyProfileService;
 import es.upm.miw.security.Security;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,8 +19,6 @@ public class CompanyProfileResource {
     public static final String LOGO = "/logo";
     public static final String STAMP = "/stamp";
     public static final String FULL = "/full";
-    private static final String LOGO_PATH = COMPANY_PROFILE + LOGO + ".png";
-    private static final String STAMP_PATH = COMPANY_PROFILE + STAMP + ".png";
 
     private final CompanyProfileService companyProfileService;
 
@@ -40,12 +37,12 @@ public class CompanyProfileResource {
     @PreAuthorize(Security.ALL)
     @GetMapping(value = LOGO, produces = MediaType.IMAGE_PNG_VALUE)
     public Resource logo() {
-        return new ClassPathResource(LOGO_PATH);
+        return this.companyProfileService.logo();
     }
 
     @PreAuthorize(Security.URL_TOKEN)
     @GetMapping(value = STAMP, produces = MediaType.IMAGE_PNG_VALUE)
     public Resource stamp() {
-        return new ClassPathResource(STAMP_PATH);
+        return this.companyProfileService.stamp();
     }
 }
