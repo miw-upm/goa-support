@@ -1,37 +1,17 @@
-# Amazon S3 para goa-support
+# Amazon S3 para goa-support en STAGING y MAIN
 
-## Staging
+## 1. Crear los buckets
 
-### 1. Crear el bucket
+En [S3 en Irlanda](https://console.aws.amazon.com/s3/buckets?region=eu-west-1), pulsa **Crear bucket** para cada entorno.
 
-En [S3 en Irlanda](https://console.aws.amazon.com/s3/buckets?region=eu-west-1), pulsa **Crear bucket**.
+- **STAGING** — `goa-documents-staging`
+- **MAIN** — `goa-documents-main`
 
-- **Región** — Europa (Irlanda), `eu-west-1`
-- **Tipo** — Uso general
-- **Espacio de nombres del bucket** — Espacio de nombres global
-- **Nombre** — `goa-documents-staging` `goa-documents-main`
-- **Propiedad de los objetos** — ACL deshabilitadas
-- **Acceso público** — Bloquear todo
-- **Control de versiones** — Habilitado
-- **Cifrado** — SSE-S3, con claves administradas por Amazon S3
-- **Clave de bucket** — Desactivada si aparece la opción
+Elige **Uso general**, espacio de nombres global y región `eu-west-1`. Deshabilita las ACL, bloquea todo el acceso público y habilita el control de versiones. Usa cifrado **SSE-S3** y desactiva la clave de bucket si aparece la opción.
 
-Pulsa **Crear bucket**. Si el nombre está ocupado, usa el nuevo nombre en la política IAM y en la configuración de staging.
+## 2. Crear las políticas IAM
 
-#### Eliminar versiones no actuales a los 30 días
-
-> **El borrado es irreversible.** La regla afecta a todo el bucket, incluidas las versiones de documentos sobrescritos que ya cumplan el plazo.
-
-1. Confirma que estás en el bucket de producción y que el control de versiones está habilitado.
-2. En **Administración → Crear regla de ciclo de vida**, escribe `clientes-borrados-30-dias`.
-3. Selecciona **Aplicar a todos los objetos del bucket**.
-4. Marca solo **Eliminar permanentemente las versiones no actuales de los objetos**.
-5. Indica **30 días** desde que cada versión dejó de ser la actual. Deja vacío el número de versiones que se deben conservar.
-6. Pulsa **Crear regla** y comprueba que está habilitada.
-
-### 2. Crear la política IAM
-
-En [IAM](https://console.aws.amazon.com/iam/), abre **Políticas → Crear política → JSON** y pega este código.
+En [IAM](https://console.aws.amazon.com/iam/), abre **Políticas → Crear política → JSON**. Crea `goa-support-documents-staging` con estos permisos.
 
 ```json
 {
@@ -39,50 +19,54 @@ En [IAM](https://console.aws.amazon.com/iam/), abre **Políticas → Crear polí
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": [
-        "s3:PutObject",
-        "s3:GetObject",
-        "s3:DeleteObject"
-      ],
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
       "Resource": "arn:aws:s3:::goa-documents-staging/*"
     }
   ]
 }
 ```
-Equivalente para `main`
 
-Pulsa **Siguiente**, completa los campos y selecciona **Crear política**.
+Para MAIN, crea `goa-support-documents-main` con el mismo JSON y cambia `Resource` a `arn:aws:s3:::goa-documents-main/*`.
 
-- **Nombre** — `goa-support-documents-staging`
-- **Descripción** — Permite a goa-support subir, leer y borrar documentos en goa-documents-staging. El bucket tiene habilitado el control de versiones.
+## 3. Crear los usuarios IAM de S3
 
-La política permite operar sobre cualquier tipo de archivo. Valida los PDF en la aplicación.
+En **IAM → Usuarios → Crear usuario**, deja desmarcado el acceso a la consola y asocia directamente solo la política del entorno.
 
-### 3. Crear el usuario y la clave de acceso
+- **STAGING** — `s3-documents-ocanabogados-staging` con `goa-support-documents-staging`.
+- **MAIN** — `s3-documents-ocanabogados-main` con `goa-support-documents-main`.
 
-1. En **IAM → Usuarios → Crear usuario**, escribe `s3-documents-ocanabogados-staging`.
-2. Deja desmarcado el acceso a la consola y pulsa **Siguiente**.
-3. Elige **Asociar políticas directamente**, marca solo `goa-support-documents-staging` y pulsa **Siguiente → Crear usuario**.
-4. Abre el usuario y entra en **Credenciales de seguridad → Claves de acceso → Crear clave de acceso**.
-5. Elige **Aplicación que se ejecuta en un servicio informático de AWS**. Confirma si se solicita y pulsa **Siguiente**.
-6. Escribe `goa-support staging en Lightsail` como descripción y pulsa **Crear clave de acceso**.
+En **Credenciales de seguridad → Crear clave de acceso**, elige **Aplicación que se ejecuta en un servicio informático de AWS**. Guarda el ID y la clave secreta antes de cerrar la pantalla. AWS solo muestra la clave secreta una vez.
 
-> Guarda el ID y la clave secreta en el gestor de contraseñas antes de cerrar la pantalla. **AWS solo muestra la clave secreta una vez.**
+## 4. Configurar Parameter Store y GitHub Actions
 
-### 4. Configurar GitHub Actions y Docker
+En [Parameter Store](https://eu-west-1.console.aws.amazon.com/systems-manager/parameters?region=eu-west-1), guarda las credenciales de S3 como parámetros estándar `SecureString` con `alias/aws/ssm`.
 
-En el repositorio `goa-support`, abre **Settings → Secrets and variables → Actions → New repository secret**. Crea estos dos secretos con los valores de AWS.
+- **STAGING** — `/goa/staging/AWS_S3_ACCESS_KEY_ID` y `/goa/staging/AWS_S3_SECRET_ACCESS_KEY`.
+- **MAIN** — `/goa/main/AWS_S3_ACCESS_KEY_ID` y `/goa/main/AWS_S3_SECRET_ACCESS_KEY`.
 
-- `AWS_S3_ACCESS_KEY_ID_STAGING` — ID de clave de acceso
-- `AWS_S3_SECRET_ACCESS_KEY_STAGING` — Clave de acceso secreta
+En **GitHub → Settings → Secrets and variables → Actions**, guarda las credenciales IAM de lectura de Parameter Store (SSM).
 
-En el despliegue de staging, añade estas líneas a `docker run` antes del nombre de la imagen.
+- **STAGING** — `AWS_SSM_ACCESS_KEY_ID_STAGING` y `AWS_SSM_SECRET_ACCESS_KEY_STAGING`.
+- **MAIN** — `AWS_SSM_ACCESS_KEY_ID_MAIN` y `AWS_SSM_SECRET_ACCESS_KEY_MAIN`.
 
-```bash
--e AWS_S3_ACCESS_KEY_ID="${{ secrets.AWS_S3_ACCESS_KEY_ID_STAGING }}" \
--e AWS_S3_SECRET_ACCESS_KEY="${{ secrets.AWS_S3_SECRET_ACCESS_KEY_STAGING }}" \
-```
+El CD pasa las credenciales SSM al contenedor como `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`. También define `GOA_ENV` (`staging` o `main`) y `AWS_S3_BUCKET`. Al arrancar, Spring lee las credenciales de S3 desde `/goa/${GOA_ENV}/`.
 
+## 5. Subir el logo y el sello
 
+Sube las dos imágenes a ambos buckets con estas claves exactas, sin habilitar el acceso público.
 
+- `company-profile/logo.png`
+- `company-profile/stamp.png`
 
+En DEV, la aplicación lee las imágenes locales de `src/main/resources/company-profile/`.
+
+## 6. Solo MAIN · Eliminar versiones no actuales a los 30 días
+
+En `goa-documents-main`, abre **Administración → Crear regla de ciclo de vida**.
+
+1. Escribe `clientes-borrados-30-dias` y selecciona **Aplicar a todos los objetos del bucket**.
+2. Marca solo **Eliminar permanentemente las versiones no actuales de los objetos**.
+3. Indica **30 días** desde que la versión dejó de ser actual. Deja vacío el número de versiones que se deben conservar.
+4. Pulsa **Crear regla** y comprueba que está habilitada.
+
+> **El borrado es irreversible.** También afecta a las versiones anteriores del logo y del sello, incluidas las que ya cumplan el plazo.
