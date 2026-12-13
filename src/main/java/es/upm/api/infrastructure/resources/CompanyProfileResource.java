@@ -36,13 +36,13 @@ public class CompanyProfileResource {
 
     @PreAuthorize(Security.ALL)
     @GetMapping(value = LOGO, produces = MediaType.IMAGE_PNG_VALUE)
-    public Resource logo() {
+    public Resource readLogo() {
         return this.companyProfileService.logo();
     }
 
     @PreAuthorize(Security.URL_TOKEN)
     @GetMapping(value = STAMP, produces = MediaType.IMAGE_PNG_VALUE)
-    public Resource stamp() {
+    public Resource readStamp() {
         return this.companyProfileService.stamp();
     }
 }
