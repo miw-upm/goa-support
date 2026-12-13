@@ -32,7 +32,7 @@ spring:
     port: 587
     host: ${SMTP_HOST:no}
     username: ${SMTP_USERNAME:no}
-    password: ${MAIL_PASSWORD:aaaa bbbb cccc dddd}
+    password: ${SMTP_PASSWORD:aaaa bbbb cccc dddd}
     properties:
       mail:
         smtp:

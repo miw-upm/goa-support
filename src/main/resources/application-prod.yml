@@ -12,7 +12,7 @@ spring:
   mail:
     host: ${SMTP_HOST}
     username: ${SMTP_USERNAME}
-    password: ${MAIL_PASSWORD}
+    password: ${SMTP_PASSWORD}
   config:
     import: "aws-parameterstore:/goa/${GOA_ENV}/"
 
