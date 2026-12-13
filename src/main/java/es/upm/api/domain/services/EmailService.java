@@ -15,32 +15,27 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.Objects;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class EmailService {
 
-    private final JavaMailSender mailSender;
+    private final Optional<JavaMailSender> mailSender;
     @Value("${app.mail.from}")
     private String from;
 
     public void sendHtml(Email email) {
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(from);
-            helper.setTo(email.getTo());
-            helper.setSubject(email.getSubject());
-            helper.setText(email.getBody(), true);
-            mailSender.send(message);
-        } catch (MessagingException | MailException e) {
-            throw new BadGatewayException("Error enviando email HTML.", e);
-        }
+        sendHtml(email, null);
     }
 
     public void sendHtml(Email email, MultipartFile attachment) {
+        mailSender.ifPresent(sender -> sendHtml(sender, email, attachment));
+    }
+
+    private void sendHtml(JavaMailSender sender, Email email, MultipartFile attachment) {
         try {
-            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessage message = sender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(from);
             helper.setTo(email.getTo());
@@ -54,7 +49,7 @@ public class EmailService {
                         "application/pdf"
                 );
             }
-            mailSender.send(message);
+            sender.send(message);
         } catch (MessagingException | IOException | MailException e) {
             throw new BadGatewayException("Error enviando email HTML.", e);
         }
