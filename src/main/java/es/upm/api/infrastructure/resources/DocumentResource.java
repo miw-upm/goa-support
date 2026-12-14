@@ -24,10 +24,12 @@ public class DocumentResource {
         return this.documentService.upload(fileReference, file);
     }
 
-    @GetMapping(produces = MediaType.APPLICATION_PDF_VALUE)
+    @GetMapping
     public ResponseEntity<Resource> read(@RequestParam String fileReference) {
         return this.documentService.read(fileReference)
-                .map(resource -> ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).body(resource))
+                .map(content -> ResponseEntity.ok()
+                        .contentType(MediaType.parseMediaType(content.contentType()))
+                        .body(content.resource()))
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
