@@ -1,6 +1,8 @@
 package es.upm.api.domain.services;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -30,24 +32,27 @@ class DocumentServiceTest {
         }
     }
 
-    @Test
-    void uploadsOriginalBytesReadsAndDeletesUsingTheSameReference() throws Exception {
+    @ParameterizedTest
+    @CsvSource({"pdf,application/pdf", "XLSX,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document", "jpg,image/jpeg"})
+    void uploadsOriginalBytesReadsAndDeletesUsingTheSameReference(String extension, String type) throws Exception {
         var s3 = mock(S3Client.class);
         var service = new DocumentService(s3);
         ReflectionTestUtils.setField(service, "bucket", "test-bucket");
-        String key = "nota_simple_refCatastral.pdf";
-        byte[] pdf = "%PDF-1.7 test".getBytes(StandardCharsets.US_ASCII);
+        String key = "nota_simple_refCatastral." + extension;
+        byte[] file = "%PDF-1.7 test".getBytes(StandardCharsets.US_ASCII);
         when(s3.putObject(org.mockito.ArgumentMatchers.<Consumer<PutObjectRequest.Builder>>any(), any(RequestBody.class)))
                 .thenAnswer(invocation -> {
                     var builder = PutObjectRequest.builder();
                     invocation.<Consumer<PutObjectRequest.Builder>>getArgument(0).accept(builder);
                     assertThat(builder.build().key()).isEqualTo(key);
                     assertThat(builder.build().bucket()).isEqualTo("test-bucket");
+                    assertThat(builder.build().contentType()).isEqualTo(type);
                     var body = invocation.<RequestBody>getArgument(1);
-                    assertThat(body.contentStreamProvider().newStream().readAllBytes()).isEqualTo(pdf);
+                    assertThat(body.contentStreamProvider().newStream().readAllBytes()).isEqualTo(file);
                     return PutObjectResponse.builder().build();
                 });
-        String reference = service.upload(key, new MockMultipartFile("file", pdf));
+        String reference = service.upload(key, new MockMultipartFile("file", file));
         assertThat(reference).isEqualTo(key);
         verify(s3).putObject(org.mockito.ArgumentMatchers.<Consumer<PutObjectRequest.Builder>>any(), any(RequestBody.class));
 
@@ -57,10 +62,12 @@ class DocumentServiceTest {
                     invocation.<Consumer<GetObjectRequest.Builder>>getArgument(0).accept(builder);
                     assertThat(builder.build().key()).isEqualTo(key);
                     assertThat(builder.build().bucket()).isEqualTo("test-bucket");
-                    return new ResponseInputStream<>(GetObjectResponse.builder().build(), new ByteArrayInputStream(pdf));
+                    return new ResponseInputStream<>(GetObjectResponse.builder().build(), new ByteArrayInputStream(file));
                 });
-        try (var stream = service.read(reference).orElseThrow().getInputStream()) {
-            assertThat(stream.readAllBytes()).isEqualTo(pdf);
+        var content = service.read(reference).orElseThrow();
+        assertThat(content.contentType()).isEqualTo(type);
+        try (var stream = content.resource().getInputStream()) {
+            assertThat(stream.readAllBytes()).isEqualTo(file);
         }
 
         service.delete(reference);

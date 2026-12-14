@@ -54,9 +54,13 @@ class DocumentResourceIT {
 
     @Test
     @WithMockUser(authorities = "ROLE_lawyer")
-    void rejectsNonPdfFilesEvenInSimulation() throws Exception {
-        var file = new MockMultipartFile("file", "scan.pdf", "application/pdf", new byte[]{1, 2, 3});
-        mockMvc.perform(multipart(DOCUMENTS).file(file).param("fileReference", REFERENCE))
-                .andExpect(status().isBadRequest());
+    void validatesExtensionOnly() throws Exception {
+        var file = new MockMultipartFile("file", "scan.XLSX", "application/octet-stream", new byte[]{1, 2, 3});
+        mockMvc.perform(multipart(DOCUMENTS).file(file).param("fileReference", "clients/plan.xlsx"))
+                .andExpect(status().isOk());
+        for (String invalid : new String[]{"plan", "plan.pdf.exe", "plan.xlsm", "../plan.xlsx", "plan.pdf"}) {
+            mockMvc.perform(multipart(DOCUMENTS).file(file).param("fileReference", invalid))
+                    .andExpect(status().isBadRequest());
+        }
     }
 }

@@ -1,6 +1,7 @@
 package es.upm.api.infrastructure.resources;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -35,10 +36,12 @@ class DocumentConflictIT {
     @MockitoBean
     private S3Client s3;
 
-    @Test
+    @ParameterizedTest
+    @CsvSource({"pdf,application/pdf", "xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document", "png,image/png"})
     @WithMockUser(authorities = "ROLE_operator")
-    void duplicateUploadReturnsConflictAndKeepsOriginalPdf() throws Exception {
-        String reference = "clients/marta/notas/nota_simple_refCatastral.pdf";
+    void duplicateUploadReturnsConflictAndKeepsOriginal(String extension, String type) throws Exception {
+        String reference = "clients/marta/notas/nota_simple_refCatastral." + extension;
         var objects = new HashMap<String, byte[]>();
         when(s3.putObject(org.mockito.ArgumentMatchers.<Consumer<PutObjectRequest.Builder>>any(), any(RequestBody.class)))
                 .thenAnswer(invocation -> {
@@ -67,6 +70,6 @@ class DocumentConflictIT {
         mockMvc.perform(multipart(DOCUMENTS).file(replacement).param("fileReference", reference))
                 .andExpect(status().isConflict());
         mockMvc.perform(get(DOCUMENTS).param("fileReference", reference))
-                .andExpect(status().isOk()).andExpect(content().bytes(original.getBytes()));
+                .andExpect(status().isOk()).andExpect(content().contentType(type)).andExpect(content().bytes(original.getBytes()));
     }
 }
