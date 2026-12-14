@@ -49,7 +49,7 @@ En **GitHub → Settings → Secrets and variables → Actions**, guarda las cre
 - **STAGING** — `AWS_SSM_ACCESS_KEY_ID_STAGING` y `AWS_SSM_SECRET_ACCESS_KEY_STAGING`.
 - **MAIN** — `AWS_SSM_ACCESS_KEY_ID_MAIN` y `AWS_SSM_SECRET_ACCESS_KEY_MAIN`.
 
-El CD pasa las credenciales SSM al contenedor como `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`. También define `GOA_ENV` (`staging` o `main`) y `AWS_S3_BUCKET`. Al arrancar, Spring lee las credenciales de S3 desde `/goa/${GOA_ENV}/`.
+El CD pasa las credenciales SSM al contenedor como `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`. También define `GOA_ENV` (`staging` o `main`). Al arrancar, Spring usa el bucket `goa-documents-${GOA_ENV}` y lee las credenciales de S3 desde `/goa/${GOA_ENV}/`.
 
 ## 5. Subir el logo y el sello
 
