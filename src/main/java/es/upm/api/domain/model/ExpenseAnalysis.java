@@ -15,7 +15,7 @@ public record ExpenseAnalysis(DocumentType documentType, Supplier supplier, Stri
     public record Supplier(String name, String identity) {
     }
 
-    public record Expense(BigDecimal baseAmount, Integer vatRate, BigDecimal vatAmount) {
+    public record Expense(BigDecimal baseAmount, Integer vatRate, BigDecimal vatAmount, String taxCategory) {
         private boolean validVat() {
             return baseAmount != null && vatRate != null && vatAmount != null
                     && baseAmount.multiply(BigDecimal.valueOf(vatRate)).movePointLeft(2)

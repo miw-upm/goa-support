@@ -46,11 +46,13 @@ class BedrockConfigTest {
         var analysis = service("""
                 {"documentType":"INVOICE","invoiceNumber":"001","issueDate":"2026-09-30",
                  "supplier":{"name":"Proveedor","identity":"B12345678"},
-                 "expenses":[{"baseAmount":15.03,"vatRate":21,"vatAmount":3.16},
-                             {"baseAmount":9,"vatRate":10,"vatAmount":0.90}],
+                 "expenses":[{"baseAmount":15.03,"vatRate":21,"vatAmount":3.16,"taxCategory":"SUMINISTROS"},
+                             {"baseAmount":9,"vatRate":10,"vatAmount":0.90,"taxCategory":"COMPRAS"}],
                  "withholdingTax":2.25,"total":25.84,"balanced":false,"warnings":[]}
                 """).analyze(file);
         assertTrue(analysis.balanced());
+        assertEquals("SUMINISTROS", analysis.expenses().getFirst().taxCategory());
+        assertEquals("COMPRAS", analysis.expenses().getLast().taxCategory());
         assertEquals(LocalDate.of(2026, 9, 30), analysis.issueDate());
         assertEquals("001", analysis.invoiceNumber());
         assertTrue(analysis.warnings().isEmpty());
@@ -79,6 +81,7 @@ class BedrockConfigTest {
                 """).analyze(file);
         assertFalse(analysis.balanced());
         assertTrue(analysis.warnings().contains("Falta NIF"));
+        assertNull(analysis.expenses().getFirst().taxCategory());
     }
 
     @Test

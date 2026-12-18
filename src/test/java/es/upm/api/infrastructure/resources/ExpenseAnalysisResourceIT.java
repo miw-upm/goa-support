@@ -29,6 +29,7 @@ class ExpenseAnalysisResourceIT {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.invoiceNumber").value("TEST-001"))
                     .andExpect(jsonPath("$.expenses[0].vatRate").value(21))
+                    .andExpect(jsonPath("$.expenses[0].taxCategory").value("SUMINISTROS"))
                     .andExpect(jsonPath("$.balanced").value(true))
                     .andExpect(jsonPath("$.warnings[0]").exists());
         }
