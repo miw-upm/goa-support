@@ -55,6 +55,7 @@ public class ApiExceptionHandler {
             ClientBusinessException.class,
             org.springframework.web.HttpRequestMethodNotSupportedException.class,
             org.springframework.web.bind.MethodArgumentNotValidException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class,
             org.springframework.http.converter.HttpMessageNotReadableException.class,
             org.springframework.beans.FatalBeanException.class
     })
