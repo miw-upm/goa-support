@@ -60,6 +60,7 @@
         <spring-cloud.version>2026.0.0</spring-cloud.version>
         <!-- AWS -->
         <aws-sdk.version>2.60.4</aws-sdk.version>
+        <spring-ai.version>2.0.2</spring-ai.version>
         <spring-cloud-aws.version>4.3.0-M1</spring-cloud-aws.version>
         <!-- GOA commons -->
         <goa-commands.version>1.14.0</goa-commands.version>
@@ -137,6 +138,11 @@
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
             <version>${aws-sdk.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bedrock-converse</artifactId>
+            <version>${spring-ai.version}</version>
         </dependency>
         <!-- Mail -->
         <dependency>

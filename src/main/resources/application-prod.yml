@@ -45,6 +45,9 @@ app:
     api-client-secret: ${OAUTH2_API_CLIENT_SECRET}
   mail:
     from: ${SMTP_FROM}
+  bedrock:
+    region: eu-west-1
+    expense-analysis-model: eu.amazon.nova-2-lite-v1:0
   s3:
     region: eu-west-1
     bucket: goa-documents-${GOA_ENV}
