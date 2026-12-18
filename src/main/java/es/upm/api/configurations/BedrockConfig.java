@@ -50,7 +50,8 @@ public class BedrockConfig {
     Analyzer simulatedExpenseAnalyzer() {
         return media -> new ExpenseAnalysis(ExpenseAnalysis.DocumentType.INVOICE,
                 new ExpenseAnalysis.Supplier("Proveedor de prueba", null), "TEST-001", LocalDate.now(),
-                "Servicios de prueba", List.of(new ExpenseAnalysis.Expense(new BigDecimal("100"), 21, new BigDecimal("21"))),
+                "Calefacción de prueba", List.of(new ExpenseAnalysis.Expense(new BigDecimal("100"), 21,
+                        new BigDecimal("21"), "SUMINISTROS")),
                 BigDecimal.ZERO, new BigDecimal("121"), true, List.of("Análisis simulado sin consultar Bedrock"));
     }
 }
