@@ -1,6 +1,8 @@
 package es.upm.api.configurations;
 
+import es.upm.api.domain.model.DocumentAnalysis;
 import es.upm.api.domain.model.ExpenseAnalysis;
+import es.upm.api.domain.services.DocumentAnalysisService;
 import es.upm.api.domain.services.ExpenseAnalysisService.Analyzer;
 import org.springframework.ai.bedrock.converse.BedrockChatOptions;
 import org.springframework.ai.bedrock.converse.BedrockProxyChatModel;
@@ -43,6 +45,22 @@ public class BedrockConfig {
         String instructions = prompt.getContentAsString(StandardCharsets.UTF_8);
         var converter = new BeanOutputConverter<>(ExpenseAnalysis.class);
         return media -> converter.convert(model.call(UserMessage.builder().text(instructions).media(media).build()));
+    }
+
+    @Bean
+    @Profile("prod")
+    DocumentAnalysisService.Analyzer documentAnalyzer(ChatModel model,
+            @Value("classpath:prompts/document-analysis.md") Resource prompt) throws IOException {
+        String instructions = prompt.getContentAsString(StandardCharsets.UTF_8);
+        var converter = new BeanOutputConverter<>(DocumentAnalysis.class);
+        return media -> converter.convert(model.call(UserMessage.builder().text(instructions).media(media).build()));
+    }
+
+    @Bean
+    @Profile({"dev", "test"})
+    DocumentAnalysisService.Analyzer simulatedDocumentAnalyzer() {
+        return media -> new DocumentAnalysis("Nota simple de prueba – 12345",
+                "Finca registral: 12345\nRegistro: Madrid nº 22\nAnálisis: simulado sin consultar Bedrock");
     }
 
     @Bean

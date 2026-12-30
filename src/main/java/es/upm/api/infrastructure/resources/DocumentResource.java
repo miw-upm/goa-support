@@ -19,6 +19,7 @@ public class DocumentResource {
     public static final String DOCUMENTS = "/documents";
     private final DocumentService documentService;
 
+    @PreAuthorize(Security.ADMIN_MANAGER_LAWYER_OPERATOR_URL_TOKEN)
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.TEXT_PLAIN_VALUE)
     public String upload(@RequestParam String fileReference, @RequestPart MultipartFile file) {
         return this.documentService.upload(fileReference, file);
