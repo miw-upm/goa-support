@@ -1,5 +1,6 @@
 package es.upm.api.configurations;
 
+import es.upm.api.domain.services.DocumentAnalysisService;
 import es.upm.api.domain.services.ExpenseAnalysisService;
 import es.upm.miw.exception.BadGatewayException;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ class BedrockConfigTest {
     private final MockMultipartFile file = new MockMultipartFile("file", "private.pdf", null, new byte[]{1, 2});
     private final BedrockRuntimeClient client = mock(BedrockRuntimeClient.class);
 
-    private ExpenseAnalysisService service(String json) throws IOException {
+    private BedrockProxyChatModel model(String json) {
         var model = BedrockProxyChatModel.builder()
                 .bedrockRuntimeClient(client)
                 .bedrockRuntimeAsyncClient(mock(BedrockRuntimeAsyncClient.class))
@@ -31,7 +32,34 @@ class BedrockConfigTest {
         when(client.converse(any(ConverseRequest.class))).thenReturn(ConverseResponse.builder()
                 .output(ConverseOutput.fromMessage(message)).stopReason(StopReason.END_TURN)
                 .usage(u -> u.inputTokens(10).outputTokens(20).totalTokens(30)).build());
-        return new ExpenseAnalysisService(new BedrockConfig().expenseAnalyzer(model,
+        return model;
+    }
+
+    private DocumentAnalysisService documentService(String json) throws IOException {
+        return new DocumentAnalysisService(new BedrockConfig().documentAnalyzer(model(json),
+                new ClassPathResource("prompts/document-analysis.md")));
+    }
+
+    @Test
+    void documentPreviewPreservesLinesAndUsesNeutralFileName() throws IOException {
+        var analysis = documentService("""
+                {"title":"Nota simple","summary":"Finca: 0012\\nRegistro: Madrid"}
+                """).analyze(file);
+        assertEquals("Nota simple", analysis.title());
+        assertEquals("Finca: 0012\nRegistro: Madrid", analysis.summary());
+        verify(client).converse(argThat((ConverseRequest request) -> MODEL.equals(request.modelId())
+                && request.messages().getFirst().content().stream().anyMatch(c -> c.document() != null
+                && c.document().format() == DocumentFormat.PDF && c.document().name().equals("Documento"))));
+    }
+
+    @Test
+    void rejectsIncompleteDocumentPreview() throws IOException {
+        var service = documentService("{\"title\":\"Nota simple\",\"summary\":\" \"}");
+        assertThrows(BadGatewayException.class, () -> service.analyze(file));
+    }
+
+    private ExpenseAnalysisService service(String json) throws IOException {
+        return new ExpenseAnalysisService(new BedrockConfig().expenseAnalyzer(model(json),
                 new ClassPathResource("prompts/expense-analysis.md")));
     }
 

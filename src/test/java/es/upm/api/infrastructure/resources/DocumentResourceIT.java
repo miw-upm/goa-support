@@ -42,14 +42,21 @@ class DocumentResourceIT {
 
     @Test
     @WithMockUser(authorities = "ROLE_customer")
-    void customerCannotRead() throws Exception {
+    void customerCannotUploadOrRead() throws Exception {
+        var file = new MockMultipartFile("file", "scan.pdf", "application/pdf", new byte[]{1, 2, 3});
+        mockMvc.perform(multipart(DOCUMENTS).file(file).param("fileReference", REFERENCE))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get(DOCUMENTS).param("fileReference", REFERENCE)).andExpect(status().isUnauthorized());
     }
 
     @Test
     @WithMockUser(authorities = "ROLE_url_token")
-    void accessLinkCannotRead() throws Exception {
+    void urlTokenCanUploadButCannotReadOrDelete() throws Exception {
+        var file = new MockMultipartFile("file", "scan.pdf", "application/pdf", new byte[]{1, 2, 3});
+        mockMvc.perform(multipart(DOCUMENTS).file(file).param("fileReference", REFERENCE))
+                .andExpect(status().isOk()).andExpect(content().string(REFERENCE));
         mockMvc.perform(get(DOCUMENTS).param("fileReference", REFERENCE)).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete(DOCUMENTS).param("fileReference", REFERENCE)).andExpect(status().isUnauthorized());
     }
 
     @Test
