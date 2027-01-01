@@ -1,0 +1,151 @@
+name: CI/CD goa-support
+
+on:
+  push:
+    branches:
+      - develop
+      - staging
+      - main
+
+jobs:
+  ci-cd:
+    name: Tests, CodeQL, SonarCloud & Deploy
+    runs-on: ubuntu-22.04
+
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      security-events: write
+
+    env:
+      ORGANIZATION: miw-upm-github
+      HOST: ${{ github.ref_name == 'main' && '34.246.233.225' || '34.250.130.61' }}
+      BASE_URL: ${{ github.ref_name == 'main' && 'https://gestion.ocanabogados.es' || 'https://goa.miwupm.es' }}
+
+    steps:
+      - name: ⬇️ Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: ☕ Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: ⚙️ Configure Maven settings for GitHub Packages
+        uses: s4u/maven-settings-action@v3.0.0
+        with:
+          servers: |
+            [{"id": "github", "username": "${{ github.actor }}", "password": "${{ secrets.GITHUB_TOKEN }}"}]
+
+      - name: 🏷️ Prepare repository, artifact and version
+        run: |
+          echo "REPOSITORY=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          ARTIFACT=$(mvn help:evaluate -Dexpression=project.artifactId -q -DforceStdout)
+          VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
+          echo "ARTIFACT=$ARTIFACT" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: 🛡️ Initialize CodeQL
+        if: github.ref_name == 'develop'
+        uses: github/codeql-action/init@v4
+        with:
+          languages: java
+          queries: security-extended
+
+      - name: ✅ Run Unit Test & Integration Test & Functional Test
+        if: github.ref_name == 'develop'
+        run: mvn -B verify
+
+      - name: 🔔 Notify Slack on failure
+        if: failure() && github.ref_name == 'develop'
+        uses: 8398a7/action-slack@77eaa4f1c608a7d68b38af4e3f739dcd8cba273e # v3.19.0
+        with:
+          status: ${{ job.status }}
+          fields: repo,message,commit,author,ref,workflow
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+      - name: 🔍 CodeQL Analysis
+        if: github.ref_name == 'develop'
+        uses: github/codeql-action/analyze@v4
+
+      - name: 📊 Sonar Analysis
+        if: github.ref_name == 'develop'
+        run: >
+          mvn -B sonar:sonar
+          -Dsonar.projectKey=${{ env.ORGANIZATION }}_${{ env.ARTIFACT }}
+          -Dsonar.organization=${{ env.ORGANIZATION }}
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.token=${{ secrets.SONAR_TOKEN }}
+
+      - name: 📦 Login to GitHub Container Registry
+        if: github.ref_name == 'staging' || github.ref_name == 'main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GHCR_PERSONAL_ACCESS_TOKEN }}
+
+      - name: 🐳 Build & Push Docker image
+        if: github.ref_name == 'staging' || github.ref_name == 'main'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          secrets: github_token=${{ secrets.GITHUB_TOKEN }}
+          tags: ghcr.io/${{ env.REPOSITORY }}:${{ env.VERSION }}
+
+      - name: 🚀 Deploy on AWS Lightsail
+        if: github.ref_name == 'staging' || github.ref_name == 'main'
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets[github.ref_name == 'main' && 'AWS_SSM_ACCESS_KEY_ID_MAIN' || 'AWS_SSM_ACCESS_KEY_ID_STAGING'] }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets[github.ref_name == 'main' && 'AWS_SSM_SECRET_ACCESS_KEY_MAIN' || 'AWS_SSM_SECRET_ACCESS_KEY_STAGING'] }}
+          GHCR_TOKEN: ${{ secrets.GHCR_PERSONAL_ACCESS_TOKEN }}
+        with:
+          host: ${{ env.HOST }}
+          username: ubuntu
+          key: ${{ secrets.AWS_LIGHTSAIL_SSH_KEY }}
+          envs: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,GHCR_TOKEN
+          script: |
+            set -e
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+            docker pull ghcr.io/${{ env.REPOSITORY }}:${{ env.VERSION }}
+            docker rm -f ${{ env.ARTIFACT }} || true
+
+            docker run -d \
+              --name ${{ env.ARTIFACT }} \
+              --restart always \
+              --memory 512m \
+              --memory-swap 1024m \
+              --network goa \
+              -e SPRING_PROFILES_ACTIVE=prod \
+              -e GOA_ENV=${{ github.ref_name }} \
+              -e BASE_URL="${{ env.BASE_URL }}" \
+              -e AWS_ACCESS_KEY_ID \
+              -e AWS_SECRET_ACCESS_KEY \
+              ghcr.io/${{ env.REPOSITORY }}:${{ env.VERSION }}
+
+            echo "⏳ Esperando a que se levante"
+            for i in $(seq 1 6); do
+              sleep 10
+              STATUS=$(docker inspect --format='{{.State.Health.Status}}' ${{ env.ARTIFACT }} 2>/dev/null || true)
+              echo "Intento $i: $STATUS"
+              [ "$STATUS" = "healthy" ] && break
+            done
+
+            if [ "$STATUS" != "healthy" ]; then
+              echo "❌ Deploy fallido"
+              docker logs --tail 50 ${{ env.ARTIFACT }}
+              exit 1
+            fi
+
+            echo "✅ Deploy exitoso"
+            docker image prune --filter "until=12h" -f
